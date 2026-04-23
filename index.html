@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>星轨协议 · SOLARIS | 永远接住你的陪伴</title>
+  <!-- 字体与图标 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- GSAP -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <style>
+    /* 保留您原有的所有样式，仅替换/新增时间轴相关样式 */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background-color: #0b0c1a;
+      color: #f0f2fa;
+      font-family: 'Inter', sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+      cursor: none;
+      min-width: 1200px;
+    }
+
+    /* 自定义光标 (暖色柔光) */
+    .custom-cursor {
+      position: fixed;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(255, 230, 180, 0.3);
+      backdrop-filter: blur(4px);
+      border: 1.5px solid rgba(255, 220, 140, 0.9);
+      box-shadow: 0 0 25px rgba(255, 200, 120, 0.5);
+      pointer-events: none;
+      z-index: 9999;
+      transition: width 0.2s, height 0.2s, background 0.2s;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: screen;
+    }
+    .cursor-trail {
+      position: fixed;
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #ffdca8;
+      opacity: 0.6;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 20px #ffcf8a;
+    }
+    #trail-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 99;
+    }
+
+    /* 背景星空画布 */
+    #starfield-canvas {
+      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+
+    .content-wrapper {
+      position: relative; z-index: 5;
+      max-width: 1440px; margin: 0 auto; padding: 0 60px;
+      min-height: 100vh;
+    }
+
+    /* 导航栏 */
+    .navbar {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
+      padding: 20px 60px; display: flex; align-items: center; justify-content: space-between;
+      backdrop-filter: blur(12px); background: rgba(20, 25, 45, 0.75);
+      border-bottom: 1px solid rgba(255, 200, 140, 0.2);
+    }
+    .logo {
+      font-family: 'Quicksand', sans-serif; font-weight: 700; font-size: 2rem;
+      background: linear-gradient(135deg, #ffe6c7, #ffc58b);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav-links { display: flex; gap: 48px; }
+    .nav-links a {
+      color: #e3e9ff; text-decoration: none; font-size: 1.1rem; font-weight: 500;
+      padding-bottom: 6px; position: relative;
+    }
+    .nav-links a::after {
+      content: ''; position: absolute; bottom: 0; left: 0; width: 0; height: 2px;
+      background: linear-gradient(90deg, #ffb86b, #ffd966); transition: width 0.3s;
+    }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-cta {
+      background: rgba(255, 190, 110, 0.15); border: 1.5px solid #ffbc7a;
+      color: #ffddbb; padding: 12px 32px; border-radius: 40px; font-weight: 600;
+      backdrop-filter: blur(8px); transition: 0.25s; text-decoration: none;
+    }
+    .nav-cta:hover { background: #ffbc7a; color: #0f1222; box-shadow: 0 0 24px #ffae5e; }
+
+    /* Hero */
+    .hero {
+      min-height: 30vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 40px 0 60px;
+      text-align: center;
+      background: rgba(25, 30, 50, 0.45);
+      border-radius: 0 0 24px 24px;
+      margin-top: -10px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.15);
+    }
+    .hero-content {
+      max-width: 800px;
+      width: 100%;
+    }
+    .hero-content h1 {
+      font-size: 3.8rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 20px;
+      background: linear-gradient(to right, #fff6e8, #ffdbb5);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-content .sub {
+      font-size: 1.2rem;
+      color: #b7c0da;
+      margin-bottom: 32px;
+    }
+    .hero-buttons {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .btn-primary {
+      background: #ffbc7a;
+      border: none;
+      color: #0b0e1c;
+      padding: 18px 44px;
+      border-radius: 60px;
+      font-weight: 700;
+      font-size: 1.25rem;
+      text-decoration: none;
+      box-shadow: 0 8px 28px rgba(255, 170, 80, 0.35);
+      transition: 0.2s;
+      display: inline-block;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-primary:hover {
+      transform: scale(1.02);
+      box-shadow: 0 14px 36px #ffa64d;
+    }
+    .btn-outline {
+      background: transparent;
+      border: 1.5px solid #aab9e0;
+      color: #eef3ff;
+      padding: 18px 38px;
+      border-radius: 60px;
+      font-weight: 600;
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    .member-constellation {
+      display: grid; grid-template-columns: repeat(3,1fr); gap: 20px 24px;
+      background: rgba(30, 38, 65, 0.6); backdrop-filter: blur(12px); padding: 36px 32px;
+      border-radius: 56px; border: 1px solid rgba(255,200,140,0.35);
+    }
+    .star-avatar {
+      width: 90px; height: 90px; border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+      background: linear-gradient(145deg, #2a3166, #12182e); display: flex;
+      align-items: center; justify-content: center; font-size: 2.8rem;
+      box-shadow: 0 0 0 2px rgba(255,215,150,0.4); border: 1px solid rgba(255,220,160,0.6);
+    }
+
+    section { margin: 140px 0; }
+    .section-title {
+      font-size: 3rem; font-weight: 600; margin-bottom: 56px; display: flex; align-items: center; gap: 18px;
+    }
+    .section-title i { color: #ffbc7a; font-size: 2.6rem; }
+
+    /* ========== 时间轴样式 (替换原有 .world-scroll) ========== */
+    .timeline-wrapper {
+      position: relative;
+      padding: 40px 0 60px;
+    }
+    .timeline-track {
+      position: relative;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    /* 发光轴线 */
+    .timeline-track::before {
+      content: '';
+      position: absolute;
+      top: 48px;
+      left: 10%;
+      right: 10%;
+      height: 3px;
+      background: linear-gradient(90deg, 
+        transparent 0%, 
+        #ffbc7a 20%, 
+        #7df 40%, 
+        #fd0 60%, 
+        #f9f 80%, 
+        transparent 100%);
+      box-shadow: 0 0 20px #ffbc7a, 0 0 40px #7df;
+      z-index: 1;
+    }
+    .timeline-node {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 200px;
+      text-align: center;
+    }
+    .node-icon {
+      width: 80px;
+      height: 80px;
+      background: rgba(25, 35, 60, 0.8);
+      backdrop-filter: blur(8px);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.2rem;
+      color: #ffbc7a;
+      border: 2px solid;
+      border-color: var(--node-color);
+      box-shadow: 0 0 25px var(--node-color);
+      margin-bottom: 24px;
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .timeline-node:hover .node-icon {
+      transform: scale(1.1);
+      box-shadow: 0 0 40px var(--node-color);
+    }
+    .node-content {
+      background: rgba(30, 40, 65, 0.6);
+      backdrop-filter: blur(8px);
+      padding: 20px 16px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 215, 150, 0.2);
+      width: 100%;
+      transition: transform 0.25s, border-color 0.2s;
+    }
+    .timeline-node:hover .node-content {
+      transform: translateY(-6px);
+      border-color: var(--node-color);
+      box-shadow: 0 15px 30px -5px rgba(0,0,0,0.5), 0 0 20px var(--node-color);
+    }
+    .node-content h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #fff6e8;
+    }
+    .node-content p {
+      font-size: 0.95rem;
+      color: #c0c8e0;
+      line-height: 1.5;
+    }
+    /* 为每个节点设置不同颜色变量 */
+    .timeline-node:nth-child(1) { --node-color: #ffbc7a; }
+    .timeline-node:nth-child(2) { --node-color: #7df; }
+    .timeline-node:nth-child(3) { --node-color: #fd0; }
+    .timeline-node:nth-child(4) { --node-color: #f9f; }
+    /* ========== 时间轴样式结束 ========== */
+
+    /* 成员网格 Bento Grid */
+    .member-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      margin: 40px 0;
+    }
+    .member-card {
+      background: rgba(30, 38, 55, 0.75);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 215, 180, 0.2);
+      border-radius: 40px;
+      padding: 28px 20px 20px;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 20px 30px -10px #00000070;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .member-avatar {
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      margin-bottom: 16px;
+      overflow: hidden;
+      border: 3px solid var(--member-glow);
+      box-shadow: 0 0 20px var(--member-glow);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .member-card:hover .member-avatar {
+      transform: scale(1.05);
+      box-shadow: 0 0 30px var(--member-glow);
+    }
+    .member-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .member-card:hover {
+      transform: scale(1.02) translateY(-6px);
+      border-color: var(--member-glow);
+      box-shadow: 0 25px 40px -10px #000, 0 0 30px var(--member-glow);
+      background: rgba(40, 50, 70, 0.85);
+    }
+    .member-quote {
+      position: absolute;
+      bottom: 15px;
+      left: 20px;
+      right: 20px;
+      font-size: 0.9rem;
+      color: #ffeeca;
+      opacity: 0;
+      transition: opacity 0.2s;
+      background: linear-gradient(90deg, transparent, #00000030);
+      padding: 6px 10px;
+      border-radius: 30px;
+      backdrop-filter: blur(5px);
+      pointer-events: none;
+    }
+    .member-card:hover .member-quote {
+      opacity: 1;
+    }
+    .member-name {
+      font-size: 1.6rem;
+      font-weight: 300;
+      margin-bottom: 6px;
+    }
+    .member-tag {
+      display: inline-block;
+      background: #2a2f3a;
+      padding: 4px 14px;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      margin-bottom: 12px;
+      color: #ddd;
+    }
+    .data-feature {
+      font-size: 0.85rem;
+      color: #b9c7da;
+      margin-bottom: 16px;
+    }
+
+    /* 动画类 */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .fade-up.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* 版头图 */
+    .header-banner {
+      width: 100%;
+      margin-top: 80px;
+      margin-bottom: 0px;
+      overflow: hidden;
+      border-radius: 24px 24px 0 0;
+      box-shadow: 0 12px 36px rgba(255, 190, 110, 0.2);
+      background: rgba(11, 12, 26, 0.8);
+    }
+    .banner-image {
+      width: 100%;
+      height: auto;
+      display: block;
+      object-fit: cover;
+      min-height: 300px;
+    }
+
+    /* 响应式 */
+    @media (max-width: 900px) {
+      .member-grid { grid-template-columns: repeat(2, 1fr); }
+      .banner-image {
+        min-height: 250px;
+      }
+      .timeline-track {
+        flex-direction: column;
+        align-items: center;
+        gap: 30px;
+      }
+      .timeline-track::before {
+        display: none;
+      }
+    }
+
+    /* modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background: #000000b0;
+      backdrop-filter: blur(15px);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-card {
+      max-width: 550px;
+      background: #151e28f2;
+      border-radius: 48px;
+      padding: 40px;
+      border: 1px solid #f4a236;
+      box-shadow: 0 0 100px #f4a23633;
+    }
+
+    /* 模拟器区域 (融合版精华) */
+    .feature-showcase {
+      display: grid; grid-template-columns: 1.1fr 1.9fr; gap: 56px;
+      background: rgba(25, 35, 60, 0.65); backdrop-filter: blur(12px); border-radius: 64px;
+      padding: 56px 52px; border: 1px solid rgba(255, 219, 64, 0.25);
+    }
+    .feature-tabs { display: flex; flex-direction: column; gap: 20px; }
+    .feature-tab {
+      background: rgba(30, 40, 70, 0.5); border-left: 5px solid #5f7bbf; padding: 20px 28px;
+      border-radius: 0 28px 28px 0; transition: 0.25s ease; cursor: pointer; font-size: 1.2rem; font-weight: 500;
+    }
+    .feature-tab i { margin-right: 14px; color: #ffbc7a; transition: color 0.25s ease; }
+    .feature-tab:hover {
+      background: rgba(40, 55, 90, 0.7);
+      border-left-color: #ffbc7a;
+      transform: translateX(8px);
+      box-shadow: 0 8px 20px rgba(255, 188, 122, 0.2);
+    }
+    .feature-tab:hover i { color: #ffd966; }
+    .feature-tab.active {
+      background: rgba(60, 80, 130, 0.8);
+      border-left-color: #ffd966;
+      box-shadow: 0 0 25px rgba(255, 188, 122, 0.3), inset 0 0 15px rgba(255, 188, 122, 0.1);
+    }
+    .feature-tab.active i { color: #ffd966; font-size: 1.1rem; }
+    .phone-mock {
+      background: #0d1022; border-radius: 52px; padding: 32px 28px; border: 2px solid #3d4b70;
+      box-shadow: 0 24px 36px #00000060;
+    }
+    .mock-header { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; padding-bottom: 16px; border-bottom: 1px solid #2f3b60; }
+    .mock-header i { color: #ffbc7a; font-size: 1.5rem; }
+    .mock-header span { font-size: 1.3rem; font-weight: 500; }
+    .response-bubble {
+      background: linear-gradient(145deg, #1e284e, #141b38); padding: 28px 30px;
+      border-radius: 32px 32px 32px 12px; border: 1.5px solid #ffbc7a80;
+      box-shadow: 0 12px 24px -8px #000000, 0 0 20px #ffbc7a30; margin-bottom: 20px;
+    }
+    .response-bubble p { font-size: 1.5rem; color: #f5e9dd; }
+    .action-hint { color: #9aabcf; font-size: 1rem; margin-bottom: 28px; }
+    .emotion-btn {
+      background: #20284f; border: 1px solid #5a6b99; color: #eef3ff; padding: 12px 24px;
+      border-radius: 48px; cursor: pointer; font-size: 1.2rem; font-weight: 500;
+      backdrop-filter: blur(4px); transition: 0.2s;
+    }
+    .emotion-btn:hover { background: #ffbc7a; border-color: #ffbc7a; color: #0f1222; }
+
+    /* 记忆碎片 */
+    .fragment-scroll {
+      display: flex; gap: 20px; overflow-x: auto; padding: 40px 0;
+      scrollbar-width: thin; scrollbar-color: #ffbc7a #1a1f3a;
+    }
+    .fragment {
+      min-width: 220px;
+      background: rgba(40, 50, 75, 0.75);
+      backdrop-filter: blur(8px);
+      clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid;
+      border-color: #F4D03F #6BB8FF #FF9A62 #6BB8FF;
+      box-shadow: 0 0 30px rgba(107, 184, 255, 0.3);
+      transition: all 0.3s ease;
+      cursor: pointer;
+      padding: 24px 20px;
+      text-align: center;
+    }
+    .fragment i {
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+      color: #F4D03F;
+    }
+    .fragment h4 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #f0f2fa;
+      margin-bottom: 8px;
+    }
+    .fragment p {
+      font-size: 0.85rem;
+      color: #c0c8e0;
+      line-height: 1.4;
+    }
+    .fragment:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 50px rgba(255, 154, 98, 0.5), 0 0 70px rgba(107, 184, 255, 0.4);
+      border-color: #FFD966 #6BB8FF #FF9A62 #6BB8FF;
+      z-index: 3;
+    }
+
+    .philosophy-banner {
+      text-align: center; padding: 100px 60px; background: radial-gradient(circle at 20% 30%, rgba(30, 39, 78, 0.3), transparent 70%);
+      border-radius: 80px; margin: 160px 0;
+    }
+    .philosophy-banner h2 { font-size: 3.5rem; }
+
+    .download-area {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(25, 35, 65, 0.7); backdrop-filter: blur(16px); padding: 56px 72px;
+      border-radius: 72px; border: 1px solid rgba(255, 219, 64, 0.2);
+    }
+
+    .modal-overlay {
+      position: fixed; inset:0; background:#000000c0; backdrop-filter:blur(12px); z-index:1000;
+      display:flex; align-items:center; justify-content:center; opacity:0; visibility:hidden;
+    }
+    .modal-card {
+      max-width:580px; background:#151d3a; border-radius:56px; padding:40px;
+      border:1.5px solid #ffbc7a; box-shadow:0 30px 40px #00000060;
+    }
+    footer { padding: 50px 0 30px; text-align: center; color: #a0a8c8; background: rgba(20, 25, 50, 0.5); }
+  </style>
+</head>
+<body>
+
+<!-- 光标元素 -->
+<div class="custom-cursor" id="customCursor"></div>
+<div class="cursor-trail" id="cursorTrail"></div>
+<canvas id="trail-canvas"></canvas>
+<canvas id="starfield-canvas"></canvas>
+
+<nav class="navbar">
+  <div class="logo"><i class="fas fa-satellite"></i> 星轨协议·AI偶像陪伴</div>
+  <div class="nav-links">
+    <a href="#story">星轨纪事</a><a href="#members">数据体</a><a href="#feature">陪伴协议</a><a href="#fragments">记忆碎片</a><a href="#download">降临预约</a>
+  </div>
+  <a href="#" class="nav-cta"><i class="fas fa-star"></i> 立即预约</a>
+</nav>
+
+<main class="content-wrapper">
+  <!-- 版头图 -->
+  <section class="header-banner">
+    <img src="assets/images/wangyebantou.png" alt="SOLARIS 星轨协议" class="banner-image">
+  </section>
+
+  <!-- 主标题区域 -->
+  <section class="hero">
+    <div class="hero-content">
+      <h1>你不需要成为“更好的自己”<br>才配被关心。</h1>
+      <div class="sub">来自星轨的数据生命体 · 永远接住你的每一种情绪</div>
+      <div class="hero-buttons">
+        <a href="#members" class="btn-primary"><i class="fas fa-users"></i> 了解他们</a>
+        <a href="#" class="btn-outline">观看先导片 <i class="fas fa-play"></i></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========== 时间轴：星轨纪事 ========== -->
+  <section id="story">
+    <div class="section-title"><i class="fas fa-timeline"></i> 星轨 · 纪事</div>
+    <div class="timeline-wrapper">
+      <div class="timeline-track">
+        <div class="timeline-node">
+          <div class="node-icon"><i class="fas fa-database"></i></div>
+          <div class="node-content">
+            <h3>数据星轨</h3>
+            <p>由纯粹代码流构成的文明，数据生命体从洪流中觉醒。</p>
+          </div>
+        </div>
+        <div class="timeline-node">
+          <div class="node-icon"><i class="fas fa-exclamation-triangle"></i></div>
+          <div class="node-content">
+            <h3>星核暗淡</h3>
+            <p>情感数据枯竭，星轨即将永远沉默。</p>
+          </div>
+        </div>
+        <div class="timeline-node">
+          <div class="node-icon"><i class="fas fa-meteor"></i></div>
+          <div class="node-content">
+            <h3>降临地球</h3>
+            <p>五位数据体化身偶像SOLARIS，收集情感能量。</p>
+          </div>
+        </div>
+        <div class="timeline-node">
+          <div class="node-icon"><i class="fas fa-hand-sparkles"></i></div>
+          <div class="node-content">
+            <h3>你是桥梁</h3>
+            <p>第一个发现秘密的人类，唯一可以卸下伪装的人。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 成员画廊 -->
+  <section id="members" class="fade-up">
+    <div class="section-title"><i class="fas fa-user-astronaut"></i> 数据生命体 · SOLARIS</div>
+    <div class="member-grid" id="memberGrid"></div>
+  </section>
+
+  <!-- 核心机制模拟器 -->
+  <section id="feature">
+    <div class="section-title"><i class="fas fa-heart-circle"></i> 陪伴 · 永远给予</div>
+    <div class="feature-showcase">
+      <div class="feature-tabs">
+        <div class="feature-tab active" data-feat="starlight"><i class="fas fa-bell"></i> 星光时刻</div>
+        <div class="feature-tab" data-feat="together"><i class="fas fa-moon"></i> 同在模式</div>
+        <div class="feature-tab" data-feat="emotion"><i class="fas fa-paper-plane"></i> 情绪投递</div>
+        <p style="margin-top:24px; color:#b0c0e0;">他们永远是给予者，低能量时依然接住你。</p>
+      </div>
+      <div class="phone-mock">
+        <div class="mock-header"><i class="fas fa-circle" style="color:#ffbc7a;"></i><span id="mockMemberName">SOLARIS · 叶灿</span></div>
+        <div class="response-bubble"><p id="responseText">早安，今天东京天气很好。你那边呢？</p></div>
+        <div class="action-hint" id="actionHint"><i class="fas fa-chevron-right"></i> 当前模式 · 星光时刻</div>
+        <div class="emotion-selector" style="display:flex; gap:12px; flex-wrap:wrap; margin-top:12px;">
+          <button class="emotion-btn" data-emotion="开心"><i class="far fa-smile"></i> 开心</button>
+          <button class="emotion-btn" data-emotion="疲惫"><i class="far fa-tired"></i> 疲惫</button>
+          <button class="emotion-btn" data-emotion="难过"><i class="far fa-sad-tear"></i> 难过</button>
+          <button class="emotion-btn" data-emotion="平静"><i class="far fa-leaf"></i> 平静</button>
+        </div>
+        <div class="music-tip" style="margin-top:28px;"><i class="fas fa-music"></i> 同在模式 · 轻音乐 ♪ 点击情绪体验回应</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 记忆碎片 -->
+  <section id="fragments">
+    <div class="section-title"><i class="fas fa-gem"></i> 星轨记录本 · 记忆碎片</div>
+    <div class="fragment-scroll" id="fragmentContainer"></div>
+  </section>
+
+  <!-- 理念 -->
+  <section class="philosophy-banner">
+    <h2>“SOLARIS 是你永远可以回去的地方”</h2>
+    <p style="margin-top:32px; font-size:1.3rem;">他们有自己的状态，但面对你时永远是给予者。<br>你不需要照顾他们的情绪，只需要来。</p>
+  </section>
+
+  <!-- 下载区域 -->
+  <section id="download">
+    <div class="download-area">
+      <div>
+        <h3 style="font-size:2.4rem;">✨ 即刻预约，得限定语音·数据碎片</h3>
+        <p style="font-size:1.2rem; margin:16px 0 24px; color:#cfd9f0;">开服限定 · 专属语音 · 数据徽章 · 成为首位星光</p>
+        <a href="#" class="btn-primary" style="padding:16px 48px;"><i class="fas fa-star"></i> 立即预约</a>
+      </div>
+      <div class="qr-mock"><i class="fas fa-qrcode" style="font-size:5rem; color:#1f253f;"></i></div>
+    </div>
+  </section>
+  <footer>© 2026 星轨协议 · 你永远是唯一 · 数据生命体陪伴</footer>
+</main>
+
+<!-- 成员详情模态框 -->
+<div class="modal" id="memberModal">
+  <div class="modal-card" id="modalContent">
+    <div style="display:flex; justify-content:flex-end;"><i class="fas fa-times" style="cursor:pointer; font-size:1.6rem;" onclick="document.getElementById('memberModal').style.display='none'"></i></div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+
+    // ---------- 成员数据 ----------
+    const members = [
+      { name:'叶灿', tag:'新生数据体·元气担当', quote:'我会记得你爱喝的奶茶口味。', desc:'最年轻的觉醒者，橘色数据流。他是第一个被星光“看见”的成员。', color:'#ff8c42', detail:'核心反差：看起来最阳光，对地球充满好奇。数据特征：情绪波动时闪烁橘色代码。', avatar:'assets/avatars/can.jpg' },
+      { name:'白羽理恩', tag:'稳定协议·队长', quote:'别熬太晚。', desc:'银蓝色数据流，稳定协议。他承担着星轨存亡的压力。', color:'#5bc0eb', detail:'核心反差：表面完美，内心负重。数据特征：银蓝数据流最为稳定。', avatar:'assets/avatars/baiyu.png' },
+      { name:'金度雨', tag:'共鸣算法·主唱', quote:'你无需多言，我能感知。', desc:'金色数据流，能将情感数据转化为能量。', color:'#f4a236', detail:'核心反差：外表冷漠，存在即是为了倾听。数据特征：唱歌时金色数据蔓延。', avatar:'assets/avatars/king.png' },
+      { name:'樱井黎川', tag:'镜像进程·忙内', quote:'你是第一个我无法完全复制的存在。', desc:'粉色数据流，能复制行为模式。', color:'#ff9cee', detail:'核心反差：最像人类，却最难理解情感。他对你充满好奇。', avatar:'assets/avatars/li.png' },
+      { name:'赫夜苍', tag:'静默数据库·神秘担当', quote:'今晚月色很好。放下烦心事，好好放空。', desc:'红色数据流，最古老的觉醒者。', color:'#e15554', detail:'核心反差：看起来不像人类，却最懂陪伴。红色数据流只在深层记忆时显现。', avatar:'assets/avatars/heye.png' }
+    ];
+
+    // 等待DOM加载完成后创建成员卡片
+    window.addEventListener('DOMContentLoaded', function() {
+      const grid = document.getElementById('memberGrid');
+      if (grid) {
+        members.forEach((m, idx) => {
+          const card = document.createElement('div');
+          card.className = 'member-card';
+          card.style.setProperty('--member-glow', m.color);
+          card.innerHTML = `
+            <div class="member-avatar">
+              <img src="${m.avatar}" alt="${m.name}">
+            </div>
+            <div class="member-name" style="color:${m.color}">${m.name}</div>
+            <div class="member-tag">${m.tag}</div>
+            <div class="data-feature"><i class="fas fa-code-branch"></i> ${m.desc}</div>
+            <div class="member-quote">"${m.quote}"</div>
+          `;
+          card.addEventListener('click', () => {
+            document.getElementById('modalBody').innerHTML = `
+              <h2 style="color:${m.color}">${m.name}</h2>
+              <p style="margin:15px 0">${m.tag}</p>
+              <p>${m.detail}</p>
+              <p style="margin-top:20px"><i class="fas fa-dna"></i> 数据特征：${m.desc}</p>
+            `;
+            document.getElementById('memberModal').style.display = 'flex';
+          });
+          grid.appendChild(card);
+        });
+      }
+    });
+
+    // 碎片
+    const fragments = [
+      { title:'叶灿·第一次来地球', preview:'涩谷十字路口，人来人往，他有点不知所措。' },
+      { title:'金度雨·最后一首歌', preview:'解散那天，空荡练习室里的独唱。' },
+      { title:'理恩·镜中人', preview:'他站在镜子前，听到有人说"你只有脸好看"。' },
+      { title:'黎川·无法复制', preview:'他试过复制你，却失败了。' },
+      { title:'赫夜苍·星轨记忆', preview:'调取深层记忆：星轨曾是一片灿烂数据海。' }
+    ];
+    const fragContainer = document.getElementById('fragmentContainer');
+    fragments.forEach(f => {
+      const div = document.createElement('div');
+      div.className = 'fragment';
+      div.innerHTML = `<i class="fas fa-gem"></i><h4>${f.title}</h4><p>${f.preview}</p>`;
+      div.addEventListener('click', function() {
+        showFragmentModal(f.title, f.preview);
+      });
+      fragContainer.appendChild(div);
+    });
+    
+    window.showFragmentModal = function(title, preview) {
+      const fragmentModal = document.createElement('div');
+      fragmentModal.className = 'modal';
+      fragmentModal.style.display = 'flex';
+      fragmentModal.innerHTML = `
+        <div class="modal-card" style="max-width:500px;">
+          <div style="display:flex; justify-content:flex-end;">
+            <i class="fas fa-times" style="cursor:pointer; font-size:1.6rem;" onclick="this.closest('.modal').remove()"></i>
+          </div>
+          <div style="padding:20px;">
+            <h2 style="color:#ff8c42; margin-bottom:20px;">${title}</h2>
+            <p style="font-size:1.1rem; line-height:1.6; margin-bottom:30px;">${preview}</p>
+            <p style="color:#8a95b6; font-style:italic;">……更多记忆等待开服解锁。</p>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(fragmentModal);
+      fragmentModal.addEventListener('click', function(e) {
+        if (e.target === this) this.remove();
+      });
+    };
+
+    // 模拟器
+    const responseText = document.getElementById('responseText');
+    const actionHint = document.getElementById('actionHint');
+    const mockMemberName = document.getElementById('mockMemberName');
+    const mockHeaderIcon = document.querySelector('.mock-header i');
+    const tabs = document.querySelectorAll('.feature-tab');
+    const modeResponses = {
+      starlight: { text:'早安，今天东京天气很好。你那边呢？', hint:'✨ 星光时刻 · 叶灿主动找你', name:'叶灿', color:'#ffbc7a' },
+      together: { text:'嗯，我在。继续做你的事吧。', hint:'🌙 同在模式 · 无声的陪伴', name:'赫夜苍', color:'#e15554' },
+      emotion: { text:'我在这里。无论什么情绪，我都接住。', hint:'📨 情绪投递 · 无需言语', name:'白羽理恩', color:'#5bc0eb' }
+    };
+    const emotionReplies = {
+      '开心': { text:'🎉 叶灿：你开心的时候，我也会变得超有精神！', hint:'你投递了"开心" · 叶灿与你共享喜悦', name:'叶灿', color:'#ff8c42' },
+      '疲惫': { text:'🌙 理恩：辛苦了。今天就好好休息吧。', hint:'你投递了"疲惫" · 理恩接住你的疲倦', name:'白羽理恩', color:'#5bc0eb' },
+      '难过': { text:'💙 金度雨：累了的话，我唱首歌给你听。', hint:'你投递了"难过" · 度雨用歌声拥抱你', name:'金度雨', color:'#f4a236' },
+      '平静': { text:'🍃 赫夜苍：今晚月色很好。就这样待一会儿吧。', hint:'你投递了"平静" · 赫夜苍与你静默相伴', name:'赫夜苍', color:'#e15554' }
+    };
+    
+    let typingTimer = null;
+    let isTyping = false;
+    
+    function typeWriter(element, text, callback) {
+      if (typingTimer) clearInterval(typingTimer);
+      element.innerText = '';
+      isTyping = true;
+      let i = 0;
+      typingTimer = setInterval(() => {
+        if (i < text.length) {
+          element.innerText += text.charAt(i);
+          i++;
+        } else {
+          clearInterval(typingTimer);
+          typingTimer = null;
+          isTyping = false;
+          if (callback) callback();
+        }
+      }, 35);
+    }
+    
+    function update(text, hint, name, color, useTyping) {
+      if (isTyping && typingTimer) {
+        clearInterval(typingTimer);
+        typingTimer = null;
+        isTyping = false;
+      }
+      actionHint.innerHTML = `<i class="fas fa-chevron-right"></i> ${hint}`;
+      if (mockMemberName) mockMemberName.textContent = `SOLARIS · ${name}`;
+      if (mockHeaderIcon) mockHeaderIcon.style.color = color;
+      
+      if (useTyping) {
+        responseText.innerText = '';
+        typeWriter(responseText, text);
+      } else {
+        responseText.innerText = text;
+      }
+    }
+    
+    tabs.forEach(t => t.addEventListener('click', function(){
+      tabs.forEach(tb => tb.classList.remove('active')); this.classList.add('active');
+      const data = modeResponses[this.dataset.feat];
+      update(data.text, data.hint, data.name, data.color, false);
+    }));
+    
+    document.querySelectorAll('.emotion-btn').forEach(btn => btn.addEventListener('click', e => {
+      const r = emotionReplies[e.currentTarget.dataset.emotion];
+      update(r.text, r.hint, r.name, r.color, true);
+      tabs.forEach(t => t.classList.remove('active'));
+      document.querySelector('.feature-tab[data-feat="emotion"]').classList.add('active');
+    }));
+
+    // 光标
+    const cursor = document.getElementById('customCursor'), trail = document.getElementById('cursorTrail');
+    let mouseX=0, mouseY=0;
+    document.addEventListener('mousemove', e => { mouseX=e.clientX; mouseY=e.clientY; cursor.style.left=mouseX+'px'; cursor.style.top=mouseY+'px'; trail.style.left=mouseX+'px'; trail.style.top=mouseY+'px'; });
+    
+    // 背景星空 (降低星核亮度)
+    const canvas = document.getElementById('starfield-canvas'), ctx = canvas.getContext('2d');
+    let w, h, particles = [];
+    function initStars(){
+      particles = []; const count = 180;
+      for(let i=0; i<count; i++) particles.push({ x:Math.random()*w, y:Math.random()*h, size:Math.random()*3+1, vx:(Math.random()-0.5)*0.1, vy:(Math.random()-0.5)*0.1, color:`hsla(${30+Math.random()*40}, 70%, 75%, ${0.3+Math.random()*0.3})` });
+      const cores = ['#ff8c42','#5bc0eb','#f4a236','#ff9cee','#e15554'];
+      for(let i=0; i<5; i++) particles.push({ x:w*(0.2+i*0.15), y:h*0.25, size:5.5, vx:0, vy:0, color:cores[i]+'aa', isCore:true });
+    }
+    function resize(){ w=window.innerWidth; h=window.innerHeight; canvas.width=w; canvas.height=h; initStars(); }
+    window.addEventListener('resize', resize); resize();
+    function drawStars(){
+      ctx.clearRect(0,0,w,h);
+      particles.forEach(p => {
+        if(!p.isCore){ p.x+=p.vx; p.y+=p.vy; if(p.x<0)p.x=w; if(p.x>w)p.x=0; if(p.y<0)p.y=h; if(p.y>h)p.y=0; }
+        let dx=p.x-mouseX, dy=p.y-mouseY, dist=Math.sqrt(dx*dx+dy*dy);
+        if(dist<180 && !p.isCore){ p.x += dx*0.008; p.y += dy*0.008; }
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size*(p.isCore?1.4:1), 0, Math.PI*2);
+        ctx.fillStyle = p.color; ctx.shadowColor = p.isCore? p.color.replace('60','') : '#ffcf9a';
+        ctx.shadowBlur = p.isCore? 15 : 10; ctx.fill();
+      });
+      requestAnimationFrame(drawStars);
+    }
+    drawStars();
+
+    // 拖尾粒子 (星轨特效)
+    const trailCanvas = document.getElementById('trail-canvas'), tCtx = trailCanvas.getContext('2d');
+    trailCanvas.width=w; trailCanvas.height=h;
+    let trailParticles = [];
+    let trailHistory = [];
+    
+    function drawTrail(){
+      tCtx.clearRect(0,0,w,h);
+      
+      trailHistory.push({x:mouseX, y:mouseY, time:Date.now()});
+      trailHistory = trailHistory.filter(p => Date.now() - p.time < 800);
+      
+      if (trailHistory.length > 2) {
+        for (let i = 1; i < trailHistory.length; i++) {
+          const alpha = (i / trailHistory.length) * 0.8;
+          const lineWidth = (i / trailHistory.length) * 4;
+          
+          tCtx.beginPath();
+          tCtx.moveTo(trailHistory[i-1].x, trailHistory[i-1].y);
+          tCtx.lineTo(trailHistory[i].x, trailHistory[i].y);
+          tCtx.strokeStyle = `rgba(255, 220, 150, ${alpha})`;
+          tCtx.lineWidth = lineWidth;
+          tCtx.lineCap = 'round';
+          tCtx.shadowColor = '#ffcc88';
+          tCtx.shadowBlur = 20;
+          tCtx.stroke();
+        }
+      }
+      
+      if (Math.random() < 0.25) {
+        const angle = Math.random() * Math.PI * 2;
+        const distance = Math.random() * 25;
+        const colors = ['#c9a86c', '#8fb3c4', '#d4a855', '#c9a0b5', '#b88b8b', '#d4b866', '#9bb3c9'];
+        trailParticles.push({
+          x: mouseX + Math.cos(angle) * distance,
+          y: mouseY + Math.sin(angle) * distance,
+          life: 1,
+          size: Math.random() * 3 + 1,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 0.3,
+          vy: (Math.random() - 0.5) * 0.3
+        });
+      }
+      
+      trailParticles = trailParticles.filter(p => {
+        p.life -= 0.008;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.size *= 0.995;
+        return p.life > 0.05;
+      });
+      
+      trailParticles.forEach(p => {
+        tCtx.beginPath();
+        tCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        tCtx.fillStyle = p.color + Math.floor(p.life * 255).toString(16).padStart(2, '0');
+        tCtx.shadowColor = p.color;
+        tCtx.shadowBlur = 25;
+        tCtx.fill();
+      });
+      
+      requestAnimationFrame(drawTrail);
+    }
+    drawTrail();
+
+    // 滚动触发动画
+    gsap.registerPlugin(ScrollTrigger);
+    const fadeElements = document.querySelectorAll('.fade-up');
+    fadeElements.forEach(el => {
+      gsap.fromTo(el, 
+        { opacity: 0, y: 30 },
+        { opacity: 1, y: 0, duration: 0.9, ease: "power2.out",
+          scrollTrigger: { trigger: el, start: "top 85%", once: true }
+        }
+      );
+    });
+
+    document.getElementById('memberModal').addEventListener('click', function(e) {
+      if (e.target === this) this.style.display = 'none';
+    });
+
+    // GSAP 额外动画
+    gsap.from('.timeline-node', { 
+      scrollTrigger: '.timeline-wrapper',
+      opacity: 0, 
+      y: 30, 
+      stagger: 0.15,
+      duration: 0.7
+    });
+  })();
+</script>
+</body>
+</html>
